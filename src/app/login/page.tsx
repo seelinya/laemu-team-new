@@ -2,7 +2,8 @@
 
 import { useFormState, useFormStatus } from 'react-dom'
 import { useSearchParams } from 'next/navigation'
-import { Suspense } from 'react'
+import { Suspense, useState } from 'react'
+import Link from 'next/link'
 import { loginAction } from './actions'
 
 function SubmitButton() {
@@ -14,22 +15,33 @@ function SubmitButton() {
   )
 }
 
+function EyeIcon({ open }: { open: boolean }) {
+  return open ? (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  ) : (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+      <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+      <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+      <line x1="2" y1="2" x2="22" y2="22" />
+    </svg>
+  )
+}
+
 function LoginForm() {
   const params = useSearchParams()
   const next = params.get('next') || '/admin'
   const [state, formAction] = useFormState(loginAction, undefined)
+  const [showPassword, setShowPassword] = useState(false)
 
   return (
     <div className="w-full max-w-md">
       <div className="text-center mb-10">
         <span className="font-serif text-4xl font-bold text-dark">LAEMU</span>
         <p className="font-sans text-sm text-text-secondary mt-2 italic">Team-Backend</p>
-      </div>
-
-      <div className="bg-accent-gold/10 border border-accent-gold/30 rounded-sm px-4 py-3 mb-6">
-        <p className="font-sans text-xs text-accent-gold font-medium">
-          Interner Bereich für das LAEMU-Team. Bitte mit deinem Team-Konto anmelden.
-        </p>
       </div>
 
       <div className="bg-white border border-border p-8">
@@ -43,7 +55,23 @@ function LoginForm() {
           </div>
           <div>
             <label className="field-label">Passwort</label>
-            <input type="password" name="password" required className="field-input py-3" />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                required
+                className="field-input py-3 pr-11"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
+                aria-pressed={showPassword}
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-text-secondary hover:text-dark transition-colors"
+              >
+                <EyeIcon open={showPassword} />
+              </button>
+            </div>
           </div>
 
           {state?.error && (
@@ -53,6 +81,15 @@ function LoginForm() {
           )}
 
           <SubmitButton />
+
+          <div className="text-center">
+            <Link
+              href="/passwort-vergessen"
+              className="font-sans text-sm text-text-secondary hover:text-dark underline underline-offset-2 transition-colors"
+            >
+              Passwort vergessen?
+            </Link>
+          </div>
         </form>
       </div>
     </div>
