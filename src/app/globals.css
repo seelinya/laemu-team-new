@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-background: #f0f0f0;
+  --color-surface: #ffffff;
+  --color-accent-gold: #c4973a;
+  --color-dark: #0a0a0a;
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-dark);
+  font-family: var(--font-inter), Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-syne), 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+@layer components {
+  .field-label {
+    @apply block font-sans text-xs font-medium text-text-secondary uppercase tracking-widest mb-1.5;
+  }
+  .field-input {
+    @apply w-full border border-border px-3 py-2 font-sans text-sm text-dark bg-white focus:outline-none focus:border-dark transition-colors;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 bg-dark text-white font-sans text-sm font-semibold px-4 py-2.5 hover:bg-accent-gold transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 bg-white text-dark border border-border font-sans text-sm font-semibold px-4 py-2.5 hover:border-dark transition-colors duration-200;
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 bg-white text-red-700 border border-red-200 font-sans text-sm font-semibold px-3 py-2 hover:bg-red-50 transition-colors duration-200;
+  }
+  .card {
+    @apply bg-white border border-border;
+  }
+  .badge {
+    @apply inline-flex items-center font-sans text-[11px] font-medium px-2 py-0.5 rounded-sm;
+  }
+}

@@ -1,0 +1,276 @@
+// ─── LAEMU Team-Backend — Datenbankschema ────────────────────────────────────
+// Bildet die Inhaltsstruktur des Mitglieder-Frontends 1:1 ab:
+//   Instrument → Kurs → Modul → Lektion
+//   Lernvideo (Stück) → Stimmen-Sektion → Stimmen-Video / Noten / Audio
+//   Lernvideo → Mixer-Musiker & Mixer-Stimmen
+// Tag-Vokabular und Medien-Bibliothek werden zentral gepflegt.
+//
+// Arrays/Objekte (Tag-Listen, notesAvailable …) werden als JSON-String
+// gespeichert, damit das Schema ohne Anpassung auf SQLite **und** PostgreSQL
+// läuft. Die Serialisierung übernimmt src/lib/json.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Team & Zugriff ───────────────────────────────────────────────────────────
+
+model TeamUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("EDITOR") // ADMIN | EDITOR
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  mediaAssets  MediaAsset[]
+}
+
+// ─── Instrumente & Lehrpersonen ───────────────────────────────────────────────
+
+model Instrument {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  label     String
+  emoji     String   @default("🎵")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  courses   Course[]
+}
+
+model Teacher {
+  id        String   @id @default(cuid())
+  name      String
+  role      String?
+  bio       String?
+  imageUrl  String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  courses   Course[]
+}
+
+// ─── Lehrgang / Kurs → Modul → Lektion ────────────────────────────────────────
+
+model Course {
+  id           String   @id @default(cuid())
+  slug         String
+  title        String
+  level        String   @default("Starter") // Starter | Pro | Allgemein
+  emoji        String   @default("🎵")
+  teacherName  String   @default("")
+  description  String?
+  sortOrder    Int      @default(0)
+  published    Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  instrumentId String
+  instrument   Instrument @relation(fields: [instrumentId], references: [id], onDelete: Cascade)
+  teacherId    String?
+  teacher      Teacher?   @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+
+  modules      Module[]
+
+  @@unique([instrumentId, slug])
+}
+
+model Module {
+  id            String   @id @default(cuid())
+  slug          String
+  title         String
+  defaultStatus String   @default("not-started") // completed | in-progress | not-started | locked
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  courseId      String
+  course        Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  lessons       Lesson[]
+}
+
+model Lesson {
+  id          String   @id @default(cuid())
+  slug        String
+  title       String
+  duration    String   @default("")
+  type        String   @default("video") // video | text | video+text
+  videoUrl    String?
+  textContent String?
+  pdfUrl      String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  moduleId    String
+  module      Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+}
+
+// ─── Lernvideo (Stück) ────────────────────────────────────────────────────────
+
+model Lernvideo {
+  id               String   @id @default(cuid())
+  title            String
+  artist           String   @default("")
+  composer         String   @default("")
+  year             Int?
+  instrumentLabel  String   @default("") // Haupt-Instrument als Anzeigename
+  formation        String   @default("") // Solo | Trio | Quartett | Kapelle …
+  meter            String?              // z. B. "3/4"
+  taktart          String?              // Walzer | Polka | Mazurka …
+  difficultyNum    Int      @default(1) // 1–5
+  level            Int      @default(1)
+  stufen           Int      @default(1)
+  artDesStueckes   String   @default("volkstuemlich") // volkstuemlich | bekannte_melodie
+  plan             String   @default("free") // free | starter | pro
+  styleTags        String   @default("[]")  // JSON-Array
+  melodieTags      String   @default("[]")  // JSON-Array
+  autoTags         String   @default("[]")  // JSON-Array
+  formations       String   @default("[]")  // JSON-Array (bekannte Einspielungen)
+  notesAvailable   String   @default("{}")  // JSON { violinschluessel, griffschrift }
+  imageUrl         String?
+  price            Int      @default(0)
+  intro            String?
+  hasMixer         Boolean  @default(false)
+  masterVideoType  String   @default("laemu") // laemu | youtube | vimeo
+  masterVideoUrl   String?
+  introVideoLabel  String?
+  introVideoDuration String?
+  introVideoUrl    String?
+  published        Boolean  @default(true)
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  stimmenSections  StimmeSection[]
+  mixerMusicians   MixerMusician[]
+  voices           Voice[]
+}
+
+model StimmeSection {
+  id             String   @id @default(cuid())
+  label          String
+  instrument     String   @default("")
+  color          String   @default("#C4973A")
+  hasLaemuPlayer Boolean  @default(false)
+  sortOrder      Int      @default(0)
+
+  lernvideoId    String
+  lernvideo      Lernvideo @relation(fields: [lernvideoId], references: [id], onDelete: Cascade)
+
+  videos         StimmeVideo[]
+  noten          Noten[]
+  audioSamples   AudioSample[]
+}
+
+model StimmeVideo {
+  id         String   @id @default(cuid())
+  label      String
+  duration   String   @default("")
+  videoUrl   String?
+  done       Boolean  @default(false)
+  sortOrder  Int      @default(0)
+
+  sectionId  String
+  section    StimmeSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+}
+
+model Noten {
+  id         String   @id @default(cuid())
+  label      String
+  notenKey   String   @default("")
+  price      Int      @default(0)
+  pdfUrl     String?
+  sortOrder  Int      @default(0)
+
+  sectionId  String
+  section    StimmeSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+}
+
+model AudioSample {
+  id         String   @id @default(cuid())
+  label      String
+  duration   String   @default("")
+  type       String   @default("audio") // audio | youtube
+  url        String?
+  sortOrder  Int      @default(0)
+
+  sectionId  String
+  section    StimmeSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+}
+
+model MixerMusician {
+  id          String   @id @default(cuid())
+  name        String
+  voice       String   @default("")
+  instrument  String   @default("")
+  singing     String?
+  volume      Int      @default(80)
+  muted       Boolean  @default(false)
+  color       String   @default("#C4973A")
+  sortOrder   Int      @default(0)
+
+  lernvideoId String
+  lernvideo   Lernvideo @relation(fields: [lernvideoId], references: [id], onDelete: Cascade)
+}
+
+model Voice {
+  id          String   @id @default(cuid())
+  label       String
+  volume      Int      @default(80)
+  muted       Boolean  @default(false)
+  color       String   @default("#C4973A")
+  sortOrder   Int      @default(0)
+
+  lernvideoId String
+  lernvideo   Lernvideo @relation(fields: [lernvideoId], references: [id], onDelete: Cascade)
+}
+
+// ─── Tag-Vokabular ────────────────────────────────────────────────────────────
+// Kategorien: STYLE (volkstümlich), MELODIE (bekannte Melodien), TAKTART,
+// INSTRUMENT, PLAN, CUSTOM. Dient als Auswahl-Vokabular in den Editoren.
+
+model Tag {
+  id        String   @id @default(cuid())
+  name      String
+  category  String   @default("CUSTOM")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([category, name])
+}
+
+// ─── Medien-Bibliothek ────────────────────────────────────────────────────────
+
+model MediaAsset {
+  id           String   @id @default(cuid())
+  type         String   // IMAGE | VIDEO | PDF | AUDIO | OTHER
+  title        String   @default("")
+  filename     String
+  url          String
+  mimeType     String   @default("")
+  size         Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  uploadedById String?
+  uploadedBy   TeamUser? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+}
+
+// ─── Einstellungen (Key/Value, z. B. Preise) ──────────────────────────────────
+
+model Setting {
+  key       String   @id
+  value     String   @default("{}") // JSON
+  updatedAt DateTime @updatedAt
+}
